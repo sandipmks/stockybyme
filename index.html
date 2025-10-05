@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Analis Saham | by Sandi Pamungkas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f7f5;
+            background-image: radial-gradient(circle at top left, #e6f3f0 0%, #f0f7f5 40%, #ffffff 70%);
+        }
+        .card {
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .chat-bubble-user {
+            background-color: #dcfce7; /* green-100 */
+            color: #15803d; /* green-700 */
+        }
+        .chat-bubble-ai {
+            background-color: #ffffff;
+            color: #334155; /* slate-700 */
+            border: 1px solid #e2e8f0;
+        }
+        .shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #a3e635; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #84cc16; }
+
+        .gemini-feature-btn {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .gemini-feature-btn:hover {
+            background-color: #dcfce7;
+            border-color: #86efac;
+            transform: scale(1.02);
+        }
+        #forecastChartContainer {
+            position: relative;
+            height: 350px;
+            width: 100%;
+        }
+        .lang-btn {
+            padding: 0.25rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .lang-btn.active {
+            background-color: #16a34a; /* green-600 */
+            color: white;
+            border-color: #16a34a;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+    <div id="app" class="flex flex-col min-h-screen">
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-filter backdrop-blur-lg shadow-sm sticky top-0 z-20 border-b">
+            <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="text-green-600">
+                        <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 13.92C3 13.43 3.32 13.01 3.79  cravings.28L8.23 10.99C8.69 10.79 9.24 10.96 9.53 11.39L10.63 13.06C10.91 13.48 11.47 13.63 11.93 13.4L16.2 11.72C16.68 11.53 17.22 11.71 17.5 12.16L19.79 15.28C20.26 15.93 21 16.12 21 15.2V7C21 5.9 20.1 5 19 5H5C3.9 5 3 5.9 3 7V13.92Z" fill="#34d399" fill-opacity="0.5"/>
+                            <path d="M20.21 15.72L17.5 12.16C17.22 11.71 16.68 11.53 16.2 11.72L11.93 13.4C11.47 13.63 10.91 13.48 10.63 13.06L9.53 11.39C9.24 10.96 8.69 10.79 8.23 10.99L3.79 13.28C3.32 13.51 3 13.93 3 14.42V17C3 18.1 3.9 19 5 19H19C20.1 19 21 18.1 21 17V16.12C21 15.99 20.59 15.35 20.21 15.72Z" fill="#10b981"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800">
+                            <span class="text-green-600">AI</span> <span data-lang-key="appTitle">Analis Saham</span>
+                        </h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <div class="flex space-x-1 bg-slate-100 p-1 rounded-lg">
+                        <button id="lang-id" class="lang-btn">ID</button>
+                        <button id="lang-en" class="lang-btn">EN</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto p-4">
+             <div class="w-full sm:w-auto mb-6">
+                <div class="flex items-center border-2 border-gray-200 rounded-lg overflow-hidden bg-white shadow-md max-w-lg mx-auto">
+                    <input type="text" id="tickerInput" class="px-4 py-3 w-full focus:outline-none text-lg" data-lang-key-placeholder="tickerPlaceholder">
+                    <button id="getAnalysisBtn" class="bg-green-600 text-white font-bold px-6 py-3 hover:bg-green-700 transition duration-300 flex-shrink-0" data-lang-key="analyzeButton">
+                        Analisis
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column: Data Dashboard -->
+                <div id="dataDashboard" class="lg:col-span-1 space-y-4 h-fit">
+                    <div id="dashboard-content" class="card p-5 rounded-xl shadow-lg">
+                        <!-- Initial state -->
+                        <div id="dashboard-placeholder" class="text-center text-slate-500 py-10">
+                            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" /></svg>
+                            <h3 class="mt-2 text-sm font-medium" data-lang-key="dataPanelTitle">Data Panel</h3>
+                            <p class="mt-1 text-sm" data-lang-key="dataPanelDescription">Masukkan kode saham untuk melihat data fundamental dan berita terbaru di sini.</p>
+                        </div>
+                        <!-- Loading state -->
+                        <div id="dashboard-loading" class="hidden space-y-4">
+                            <div class="h-8 w-3/4 rounded shimmer"></div><div class="h-4 w-1/2 rounded shimmer"></div><div class="space-y-3 pt-4"><div class="h-6 w-full rounded shimmer"></div><div class="h-6 w-full rounded shimmer"></div><div class="h-6 w-5/6 rounded shimmer"></div></div>
+                        </div>
+                        <!-- Data state -->
+                        <div id="dashboard-data" class="hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Chat Interface -->
+                <div class="lg:col-span-2 card rounded-xl shadow-lg flex flex-col h-full max-h-[85vh]">
+                    <div id="chat-window" class="flex-grow p-4 space-y-4 overflow-y-auto custom-scrollbar">
+                        <!-- Initial state -->
+                        <div id="chat-placeholder" class="flex flex-col justify-center items-center h-full text-center text-slate-500">
+                           <svg class="h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <h3 class="mt-2 text-sm font-medium" data-lang-key="chatbotTitle">Chatbot AI</h3>
+                            <p class="mt-1 text-sm" data-lang-key="chatbotDescription">Hasil analisis dan percakapan dengan AI akan muncul di sini.</p>
+                        </div>
+                    </div>
+                    <!-- Chat Input -->
+                    <div class="p-4 border-t border-slate-200">
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="chatInput" class="w-full px-4 py-2 border border-slate-300 rounded-full focus:outline-none focus:ring-2 focus:ring-green-500 transition" data-lang-key-placeholder="chatInputPlaceholder" disabled>
+                            <button id="chatSendBtn" class="bg-green-600 text-white rounded-full p-2 hover:bg-green-700 transition duration-300 disabled:bg-slate-400 disabled:cursor-not-allowed" disabled>
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center py-4 mt-6">
+            <p class="text-sm text-slate-500" data-lang-key="footerCredit">Dibuat oleh Sandi Pamungkas</p>
+        </footer>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- STATE & DATA ---
+    let currentLang = 'id';
+    let appState = {
+        isLoading: false,
+        chatHistory: [],
+        currentStockData: null,
+        forecastChart: null,
+    };
+    
+    const translations = {
+        id: {
+            appTitle: "Analis Saham", analyzeButton: "Analisis", loadingButton: "Memuat...", tickerPlaceholder: "Contoh: BBCA.JK",
+            dataPanelTitle: "Data Panel", dataPanelDescription: "Masukkan kode saham untuk melihat data fundamental dan berita terbaru di sini.",
+            chatbotTitle: "Chatbot AI", chatbotDescription: "Hasil analisis dan percakapan dengan AI akan muncul di sini.", chatInputPlaceholder: "Tanyakan lebih lanjut...",
+            keyFundamentals: "Fundamental Kunci", advancedMetrics: "Analisis Metrik Keuangan Lanjutan", explainMetrics: "✨ Jelaskan Metrik Ini",
+            newsSentiment: "Sentimen Berita", latestNews: "Berita Terbaru", summarizeNews: "✨ Buat Ringkasan Berita",
+            advancedAiAnalysis: "Analisis AI Lanjutan", prosCons: "✨ Analisis Pro & Kontra",
+            priceForecastGraph: "Grafik Prediksi Harga", forecastChart: "✨ Buat Grafik Prediksi Harga",
+            alertNotFound: "Kode saham tidak ditemukan. Coba: BBCA.JK, TLKM.JK, atau GOTO.JK",
+            geminiError: "Maaf, terjadi kesalahan saat menghubungi AI. Batas permintaan mungkin telah tercapai. Coba lagi nanti.",
+            chartTitle: "Prediksi Harga Saham 12 Bulan", xAxisLabel: "Bulan", yAxisLabel: "Harga (IDR)",
+            historicalLabel: "Historis", optimisticLabel: "Optimis", mostLikelyLabel: "Paling Mungkin", pessimisticLabel: "Pesimis",
+            footerCredit: "Dibuat oleh Sandi Pamungkas",
+            initialSystemPrompt: `Anda adalah "AI Analis Saham". Berikan analisis ringkas dalam Bahasa Indonesia, rekomendasi (BELI/TAHAN/JUAL) dalam format **Rekomendasi: [ACTION]**, dan justifikasi singkat.`,
+            chatSystemPrompt: `Anda adalah "AI Analis Saham". Jawab pertanyaan lanjutan dari pengguna dalam Bahasa Indonesia berdasarkan konteks data yang sudah ada dan riwayat percakapan. Tetap singkat dan relevan.`,
+            summarizeNewsSystemPrompt: "Anda adalah asisten AI ahli rangkuman berita. Buat ringkasan netral (2-3 kalimat) dalam Bahasa Indonesia dari judul berita berikut.",
+            prosConsSystemPrompt: "Anda adalah analis keuangan AI. Sajikan analisis pro dan kontra investasi dalam Bahasa Indonesia berdasarkan data saham dalam format bullet point.",
+            explainMetricsSystemPrompt: "Anda adalah seorang edukator keuangan AI. Jelaskan setiap metrik keuangan berikut dalam Bahasa Indonesia dalam satu kalimat sederhana, dan berikan kesimpulan singkat tentang artinya bagi investor pemula.",
+            forecastNarrativeSystemPrompt: "Anda adalah AI peramal keuangan. Berdasarkan data, berikan narasi tren 12 bulan untuk 3 skenario (Optimis, Paling Mungkin, Pesimis). Jawab hanya dengan format: O: [tren]; M: [tren]; P: [tren]. Contoh: O: pertumbuhan kuat; M: stabil volatil; P: penurunan ringan.",
+        },
+        en: {
+            appTitle: "Stock Analyst", analyzeButton: "Analyze", loadingButton: "Loading...", tickerPlaceholder: "Example: BBCA.JK",
+            dataPanelTitle: "Data Panel", dataPanelDescription: "Enter a stock ticker to see fundamental data and latest news here.",
+            chatbotTitle: "AI Chatbot", chatbotDescription: "Analysis results and conversations with the AI will appear here.", chatInputPlaceholder: "Ask a follow-up question...",
+            keyFundamentals: "Key Fundamentals", advancedMetrics: "Advanced Financial Metrics Analysis", explainMetrics: "✨ Explain These Metrics",
+            newsSentiment: "News Sentiment", latestNews: "Latest News", summarizeNews: "✨ Summarize News",
+            advancedAiAnalysis: "Advanced AI Analysis", prosCons: "✨ Pros & Cons Analysis",
+            priceForecastGraph: "Price Forecast Graph", forecastChart: "✨ Create Forecast Graph",
+            alertNotFound: "Stock ticker not found. Try: BBCA.JK, TLKM.JK, or GOTO.JK",
+            geminiError: "Sorry, an error occurred while contacting the AI. The request limit may have been reached. Please try again later.",
+            chartTitle: "12-Month Stock Price Forecast", xAxisLabel: "Month", yAxisLabel: "Price (IDR)",
+            historicalLabel: "Historical", optimisticLabel: "Optimistic", mostLikelyLabel: "Most Likely", pessimisticLabel: "Pessimistic",
+            footerCredit: "Created by Sandi Pamungkas",
+            initialSystemPrompt: `You are an "AI Stock Analyst". Provide a concise analysis in English, a recommendation (BUY/HOLD/SELL) in the format **Recommendation: [ACTION]**, and a brief justification.`,
+            chatSystemPrompt: `You are an "AI Stock Analyst". Answer the user's follow-up questions in English based on the existing data context and conversation history. Keep it brief and relevant.`,
+            summarizeNewsSystemPrompt: "You are an AI assistant skilled at summarizing news. Create a neutral, brief summary (2-3 sentences) in English from the following news headlines.",
+            prosConsSystemPrompt: "You are an AI financial analyst. Present a balanced pros and cons analysis for investing based on the stock data, using a bullet point format.",
+            explainMetricsSystemPrompt: "You are an AI financial educator. Explain each of the following financial metrics in one simple sentence in English, and provide a short conclusion on what they mean for a beginner investor.",
+            forecastNarrativeSystemPrompt: "You are a financial forecasting AI. Based on the data, provide a 12-month trend narrative for 3 scenarios (Optimistic, Most Likely, Pessimistic). Respond only in the format: O: [trend]; M: [trend]; P: [trend]. Example: O: strong growth; M: stable with volatility; P: slight decline.",
+        }
+    };
+
+    const mockData = {
+        "BBCA.JK": { profile: { name: "Bank Central Asia Tbk", sector: "Financials", industry: "Banks", summary: "Bank swasta terbesar di Indonesia." }, financials: { "P/E Ratio": 25.4, "ROE": "21.5%", "DER": "5.8x", "Market Cap": "1,150 T" }, advancedMetrics: { "ROA": "2.8%", "PBV": "4.9x", "EPS": "377", "Payback Period": "25.4 tahun" }, sentiment: { score: 0.7, label: "Positif", emoji: "😊" }, news: [ { title: "Laba Bersih BBCA Tumbuh 15%", source: "Kontan" }, { title: "BBCA Fokus pada Digitalisasi", source: "Bisnis Indonesia" } ] },
+        "TLKM.JK": { profile: { name: "Telkom Indonesia (Persero) Tbk", sector: "Communication", industry: "Telecommunication", summary: "Perusahaan telekomunikasi BUMN terbesar di Indonesia." }, financials: { "P/E Ratio": 14.2, "ROE": "18.2%", "DER": "1.2x", "Market Cap": "390 T" }, advancedMetrics: { "ROA": "7.5%", "PBV": "2.5x", "EPS": "281", "Payback Period": "14.2 tahun" }, sentiment: { score: 0.5, label: "Netral", emoji: "😐" }, news: [ { title: "TLKM Hadapi Persaingan Ketat", source: "Investor Daily" }, { title: "Ekspansi Jaringan 5G Terus Berlanjut", source: "Detik Finance" } ] },
+        "GOTO.JK": { profile: { name: "GoTo Gojek Tokopedia Tbk", sector: "Technology", industry: "Software & IT", summary: "Ekosistem digital terbesar di Indonesia." }, financials: { "P/E Ratio": "-", "ROE": "-8.5%", "DER": "0.1x", "Market Cap": "105 T" }, advancedMetrics: { "ROA": "-5.2%", "PBV": "1.1x", "EPS": "-12", "Payback Period": "N/A" }, sentiment: { score: 0.2, label: "Negatif", emoji: "😟" }, news: [ { title: "GOTO Masih Mencatatkan Kerugian", source: "Reuters" }, { title: "Efisiensi Jadi Kunci GOTO", source: "Tech in Asia" } ] }
+    };
+    const mockPriceData = { "BBCA.JK": [8800, 8750, 8900, 9050, 9000, 9150, 9200, 9250, 9300, 9450, 9500, 9600], "TLKM.JK": [4100, 4050, 4150, 4200, 4180, 4250, 4230, 4300, 4280, 4350, 4320, 4400], "GOTO.JK": [120, 118, 115, 110, 105, 100, 98, 95, 92, 90, 88, 85] };
+
+    const dom = {
+        tickerInput: document.getElementById('tickerInput'), getAnalysisBtn: document.getElementById('getAnalysisBtn'),
+        chatInput: document.getElementById('chatInput'), chatSendBtn: document.getElementById('chatSendBtn'),
+        chatWindow: document.getElementById('chat-window'), dashboardPlaceholder: document.getElementById('dashboard-placeholder'),
+        dashboardLoading: document.getElementById('dashboard-loading'), dashboardData: document.getElementById('dashboard-data'),
+        chatPlaceholder: document.getElementById('chat-placeholder'), langIdBtn: document.getElementById('lang-id'), langEnBtn: document.getElementById('lang-en'),
+    };
+    
+    const setLanguage = (lang) => {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        dom.langIdBtn.classList.toggle('active', lang === 'id');
+        dom.langEnBtn.classList.toggle('active', lang === 'en');
+        document.querySelectorAll('[data-lang-key]').forEach(el => {
+            const key = el.dataset.langKey;
+            if (translations[lang][key]) { el.innerText = translations[lang][key]; }
+        });
+        document.querySelectorAll('[data-lang-key-placeholder]').forEach(el => {
+            const key = el.dataset.langKeyPlaceholder;
+            if (translations[lang][key]) { el.placeholder = translations[lang][key]; }
+        });
+        if (appState.currentStockData) {
+            renderDashboard(appState.currentStockData);
+            if (appState.forecastChart) { renderForecastChart(mockPriceData[tickerInput.value.trim().toUpperCase()], appState.lastForecastData); }
+        }
+    };
+    
+    const renderDashboard = (data) => {
+        const t = translations[currentLang];
+        const sentimentColor = data.sentiment.score > 0.6 ? 'text-green-600' : data.sentiment.score < 0.4 ? 'text-red-600' : 'text-yellow-600';
+        dom.dashboardData.innerHTML = `
+            <div class="pb-3 border-b border-slate-200">
+                <h2 class="text-xl font-bold text-slate-800">${data.profile.name}</h2>
+                <p class="text-sm text-slate-500">${data.profile.sector} - ${data.profile.industry}</p>
+            </div>
+            <div class="py-3 space-y-4">
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" /></svg>${t.keyFundamentals}</h3><div class="grid grid-cols-2 gap-3 text-sm">${Object.entries(data.financials).map(([key, value]) => `<div class="bg-slate-50/50 p-2 rounded-lg"><p class="text-slate-500 text-xs">${key}</p><p class="font-bold text-base">${value}</p></div>`).join('')}</div></div>
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM21 21l-5.197-5.197" /></svg>${t.advancedMetrics}</h3><div class="grid grid-cols-2 gap-3 text-sm">${Object.entries(data.advancedMetrics).map(([key, value]) => `<div class="bg-slate-50/50 p-2 rounded-lg"><p class="text-slate-500 text-xs">${key}</p><p class="font-bold text-base">${value}</p></div>`).join('')}</div><button id="explainMetricsBtn" class="gemini-feature-btn text-orange-700 mt-3">${t.explainMetrics}</button><div id="metricsExplanation" class="hidden mt-3 text-sm bg-orange-50/50 p-3 rounded-lg"></div></div>
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9 9.563V9.375a3.375 3.375 0 016.75 0V9.563m-6.75 0v1.563m6.75-1.563v1.563" /></svg>${t.newsSentiment}</h3><div class="bg-slate-50/50 p-3 rounded-lg flex items-center justify-center"><p class="font-bold text-lg ${sentimentColor}">${data.sentiment.label} ${data.sentiment.emoji}</p></div></div>
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z" /></svg>${t.latestNews}</h3><ul class="space-y-2 text-sm">${data.news.map(item => `<li class="flex items-start"><span class="text-green-500 mr-2 mt-1">&#8227;</span><span><strong>${item.source}:</strong> ${item.title}</span></li>`).join('')}</ul><button id="summarizeNewsBtn" class="gemini-feature-btn text-sky-700 mt-3">${t.summarizeNews}</button><div id="newsSummary" class="hidden mt-3 text-sm bg-sky-50/50 p-3 rounded-lg"></div></div>
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>${t.advancedAiAnalysis}</h3><button id="prosConsBtn" class="gemini-feature-btn text-indigo-700">${t.prosCons}</button><div id="prosConsAnalysis" class="hidden mt-3 text-sm bg-indigo-50/50 p-3 rounded-lg"></div></div>
+                <div><h3 class="font-semibold mb-2 flex items-center gap-2"><svg class="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.066l1.432.956a1.875 1.875 0 002.48-.225l1.09-1.09a1.875 1.875 0 012.48-.225l1.09 1.09a1.875 1.875 0 002.48.225l1.09-1.09a1.875 1.875 0 012.48.225l1.09 1.09a1.875 1.875 0 002.48.225l1.432-.956S19.5 9.75 12 9.75s-7.5 8.316-7.5 8.316z" /></svg>${t.priceForecastGraph}</h3><button id="forecastChartBtn" class="gemini-feature-btn text-teal-700">${t.forecastChart}</button><div id="forecastChartContainer" class="hidden mt-3"><div id="forecastChartLoader" class="flex justify-center items-center h-full"><div class="h-32 w-full rounded shimmer"></div></div><canvas id="forecastChartCanvas"></canvas></div></div>
+            </div>`;
+        dom.dashboardPlaceholder.classList.add('hidden');
+        dom.dashboardLoading.classList.add('hidden');
+        dom.dashboardData.classList.remove('hidden');
+    };
+
+    const addChatMessage = (message, sender) => {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `w-fit max-w-lg rounded-xl px-4 py-2 break-words ${sender === 'user' ? 'chat-bubble-user self-end' : 'chat-bubble-ai self-start shadow-sm'}`;
+        let formattedMessage = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        messageDiv.innerHTML = formattedMessage;
+        dom.chatWindow.appendChild(messageDiv);
+        dom.chatWindow.scrollTop = dom.chatWindow.scrollHeight;
+    };
+
+    const showAiTyping = (show) => {
+        let typingIndicator = document.getElementById('typing-indicator');
+        if (show) {
+            if (!typingIndicator) {
+                typingIndicator = document.createElement('div');
+                typingIndicator.id = 'typing-indicator';
+                typingIndicator.className = 'w-fit max-w-lg rounded-xl px-4 py-2 chat-bubble-ai self-start shadow-sm flex items-center space-x-2';
+                typingIndicator.innerHTML = `<div class="h-2 w-2 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div><div class="h-2 w-2 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div><div class="h-2 w-2 bg-slate-400 rounded-full animate-bounce"></div>`;
+                dom.chatWindow.appendChild(typingIndicator);
+                dom.chatWindow.scrollTop = dom.chatWindow.scrollHeight;
+            }
+        } else { if (typingIndicator) { typingIndicator.remove(); } }
+    };
+
+    const callGeminiAPI = async (systemPrompt, userPrompt) => {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const payload = { contents: [{ role: 'user', parts: [{ text: userPrompt }] }], systemInstruction: { parts: [{ text: systemPrompt }] }, };
+        try {
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error(`API error: ${response.statusText}`);
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("No content in API response.");
+            return text;
+        } catch (error) {
+            console.error("Error calling Gemini API:", error);
+            return translations[currentLang].geminiError;
+        }
+    };
+
+    const handleAnalysis = async () => {
+        const ticker = dom.tickerInput.value.trim().toUpperCase();
+        if (!ticker || appState.isLoading) return;
+        const stockData = mockData[ticker];
+        if (!stockData) { alert(translations[currentLang].alertNotFound); return; }
+        appState.isLoading = true;
+        appState.currentStockData = stockData;
+        appState.chatHistory = [];
+        dom.dashboardPlaceholder.classList.add('hidden');
+        dom.dashboardData.classList.add('hidden');
+        dom.dashboardLoading.classList.remove('hidden');
+        dom.chatPlaceholder.classList.add('hidden');
+        dom.chatWindow.innerHTML = '';
+        if (appState.forecastChart) { appState.forecastChart.destroy(); appState.forecastChart = null; }
+        showAiTyping(true);
+        dom.getAnalysisBtn.disabled = true;
+        dom.getAnalysisBtn.textContent = translations[currentLang].loadingButton;
+        renderDashboard(stockData);
+        const systemPrompt = translations[currentLang].initialSystemPrompt;
+        const initialUserPrompt = `Analisis saham ${stockData.profile.name} (${ticker}) dengan data: ${JSON.stringify(stockData)}.`;
+        const initialResponse = await callGeminiAPI(systemPrompt, initialUserPrompt);
+        appState.chatHistory.push({ role: 'user', parts: [{ text: initialUserPrompt }] }, { role: 'model', parts: [{ text: initialResponse }] });
+        showAiTyping(false);
+        addChatMessage(initialResponse, 'ai');
+        appState.isLoading = false;
+        dom.getAnalysisBtn.disabled = false;
+        dom.getAnalysisBtn.textContent = translations[currentLang].analyzeButton;
+        dom.chatInput.disabled = false;
+        dom.chatSendBtn.disabled = false;
+    };
+    
+    const handleChatMessage = async () => {
+        const userMessage = dom.chatInput.value.trim();
+        if (!userMessage || appState.isLoading || !appState.currentStockData) return;
+        addChatMessage(userMessage, 'user');
+        dom.chatInput.value = '';
+        appState.isLoading = true;
+        dom.chatInput.disabled = true;
+        dom.chatSendBtn.disabled = true;
+        showAiTyping(true);
+        const systemPrompt = translations[currentLang].chatSystemPrompt;
+        const contextPrompt = `Konteks data saham ${appState.currentStockData.profile.name}: ${JSON.stringify(appState.currentStockData)}`;
+        const contents = [ { role: 'user', parts: [{ text: contextPrompt }] }, ...appState.chatHistory, { role: 'user', parts: [{ text: userMessage }] } ];
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const payload = { contents: contents, systemInstruction: { parts: [{ text: systemPrompt }] }, };
+        try {
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error(`API error: ${response.statusText}`);
+            const result = await response.json();
+            const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!aiResponse) throw new Error("No content in API response.");
+            appState.chatHistory.push({ role: 'user', parts: [{ text: userMessage }] });
+            appState.chatHistory.push({ role: 'model', parts: [{ text: aiResponse }] });
+            addChatMessage(aiResponse, 'ai');
+        } catch (error) {
+            console.error("Error calling Gemini API for chat:", error);
+            addChatMessage(translations[currentLang].geminiError, 'ai');
+        }
+        showAiTyping(false);
+        appState.isLoading = false;
+        dom.chatInput.disabled = false;
+        dom.chatSendBtn.disabled = false;
+        dom.chatInput.focus();
+    };
+
+    const handleDashboardFeature = async (e) => {
+        const button = e.target.closest('button');
+        if (!button || !button.id.endsWith('Btn') || appState.isLoading) return;
+        const featureType = button.id;
+        let targetDiv, systemPrompt, userPrompt;
+        const data = appState.currentStockData;
+        appState.isLoading = true;
+        button.disabled = true;
+        const t = translations[currentLang];
+        switch (featureType) {
+            case 'summarizeNewsBtn':
+                targetDiv = document.getElementById('newsSummary');
+                systemPrompt = t.summarizeNewsSystemPrompt;
+                const newsTitles = data.news.map(n => `- ${n.title}`).join('\n');
+                userPrompt = `Ringkas judul berita untuk ${data.profile.name}:\n${newsTitles}`;
+                break;
+            case 'prosConsBtn':
+                targetDiv = document.getElementById('prosConsAnalysis');
+                systemPrompt = t.prosConsSystemPrompt;
+                userPrompt = `Buat analisis Pro dan Kontra untuk ${data.profile.name} dengan data: ${JSON.stringify(data)}. Format:\n**Pro:**\n- Poin 1\n\n**Kontra:**\n- Poin 1`;
+                break;
+            case 'explainMetricsBtn':
+                targetDiv = document.getElementById('metricsExplanation');
+                systemPrompt = t.explainMetricsSystemPrompt;
+                userPrompt = `Jelaskan apa arti metrik keuangan ini untuk ${data.profile.name} dalam bahasa yang mudah dimengerti:\n${JSON.stringify(data.advancedMetrics)}`;
+                break;
+            case 'forecastChartBtn':
+                await handleForecastChart();
+                appState.isLoading = false;
+                return; 
+        }
+        targetDiv.classList.remove('hidden');
+        targetDiv.innerHTML = '<div class="h-16 w-full rounded shimmer"></div>';
+        const responseText = await callGeminiAPI(systemPrompt, userPrompt);
+        targetDiv.innerHTML = responseText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        appState.isLoading = false;
+        button.disabled = false;
+    };
+    
+    const handleForecastChart = async () => {
+        const container = document.getElementById('forecastChartContainer');
+        const loader = document.getElementById('forecastChartLoader');
+        const canvas = document.getElementById('forecastChartCanvas');
+        const button = document.getElementById('forecastChartBtn');
+        container.classList.remove('hidden');
+        loader.style.display = 'flex';
+        canvas.style.display = 'none';
+        const systemPrompt = translations[currentLang].forecastNarrativeSystemPrompt;
+        const userPrompt = `Buat narasi tren untuk ${appState.currentStockData.profile.name} dengan data: ${JSON.stringify(appState.currentStockData)}`;
+        const narrative = await callGeminiAPI(systemPrompt, userPrompt);
+        const ticker = dom.tickerInput.value.trim().toUpperCase();
+        const historicalData = mockPriceData[ticker];
+        const forecastData = generateForecastData(narrative, historicalData);
+        appState.lastForecastData = forecastData;
+        renderForecastChart(historicalData, forecastData);
+        loader.style.display = 'none';
+        canvas.style.display = 'block';
+        button.disabled = false; 
+    };
+    
+    const generateForecastData = (narrative, historicalData) => {
+        const lastPrice = historicalData[historicalData.length - 1];
+        const scenarios = { optimistic: [], mostLikely: [], pessimistic: [] };
+        const trends = {};
+        narrative.split(';').forEach(part => {
+            if (part.startsWith('O:')) trends.optimistic = part.substring(2).trim();
+            if (part.startsWith('M:')) trends.mostLikely = part.substring(2).trim();
+            if (part.startsWith('P:')) trends.pessimistic = part.substring(2).trim();
+        });
+        const getMultiplier = (trend) => {
+            if (trend.includes('kuat') || trend.includes('strong')) return 0.02;
+            if (trend.includes('moderat') || trend.includes('moderate')) return 0.01;
+            if (trend.includes('stabil') || trend.includes('stable') || trend.includes('sideways')) return 0;
+            if (trend.includes('ringan') || trend.includes('slight')) return -0.005;
+            if (trend.includes('penurunan') || trend.includes('decline')) return -0.015;
+            return 0;
+        };
+        const getVolatility = (trend) => (trend.includes('volatil') ? 0.03 : 0.015);
+        for (const scenario in scenarios) {
+            let currentPrice = lastPrice;
+            const multiplier = getMultiplier(trends[scenario] || '');
+            const volatility = getVolatility(trends[scenario] || '');
+            for (let i = 0; i < 12; i++) {
+                const randomFactor = (Math.random() - 0.5) * volatility;
+                currentPrice *= (1 + multiplier + randomFactor);
+                scenarios[scenario].push(Math.round(currentPrice));
+            }
+        }
+        return scenarios;
+    };
+
+    const renderForecastChart = (historical, forecast) => {
+        const ctx = document.getElementById('forecastChartCanvas').getContext('2d');
+        if (appState.forecastChart) { appState.forecastChart.destroy(); }
+        const t = translations[currentLang];
+        const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const futureLabels = labels.map(l => `${l} '26`);
+        appState.forecastChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [...labels.map(l => `${l} '25`), ...futureLabels],
+                datasets: [
+                    { label: t.historicalLabel, data: historical, borderColor: '#3b82f6', backgroundColor: '#3b82f6', fill: false, tension: 0.1 },
+                    { label: t.optimisticLabel, data: [...Array(11).fill(null), historical[11], ...forecast.optimistic], borderColor: '#16a34a', borderDash: [5, 5], fill: false, tension: 0.4 },
+                    { label: t.mostLikelyLabel, data: [...Array(11).fill(null), historical[11], ...forecast.mostLikely], borderColor: '#f59e0b', borderDash: [5, 5], fill: false, tension: 0.4 },
+                    { label: t.pessimisticLabel, data: [...Array(11).fill(null), historical[11], ...forecast.pessimistic], borderColor: '#ef4444', borderDash: [5, 5], fill: false, tension: 0.4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { title: { display: true, text: t.chartTitle, font: { size: 16 } }, tooltip: { mode: 'index', intersect: false } },
+                scales: { x: { title: { display: true, text: t.xAxisLabel } }, y: { title: { display: true, text: t.yAxisLabel } } }
+            }
+        });
+    };
+    
+    dom.dashboardData.addEventListener('click', handleDashboardFeature);
+    dom.getAnalysisBtn.addEventListener('click', handleAnalysis);
+    dom.tickerInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAnalysis(); });
+    dom.chatSendBtn.addEventListener('click', handleChatMessage);
+    dom.chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleChatMessage(); });
+    dom.langIdBtn.addEventListener('click', () => setLanguage('id'));
+    dom.langEnBtn.addEventListener('click', () => setLanguage('en'));
+
+    setLanguage('id'); 
+});
+</script>
+</body>
+</html>
+
